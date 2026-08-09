@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ title }} — Ledger{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <div class="dash-header__sub">Please confirm deletion</div>
+  </div>
+</div>
+
+<div class="form-card" style="border-color: #FECACA;">
+  <p style="font-size: 1rem; color: var(--color-ink); margin-bottom: var(--space-6);">
+    Are you sure you want to delete <strong>"{{ object }}"</strong>? This action cannot be undone.
+  </p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-card__actions">
+      <button type="submit" class="btn btn--danger">
+        <i class="bi bi-trash"></i>
+        <span>Yes, Delete</span>
+      </button>
+      <a href="{{ cancel_url }}" class="btn btn--ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

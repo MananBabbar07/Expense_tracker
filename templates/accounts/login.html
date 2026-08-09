@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Log In — Ledger{% endblock %}
+
+{% block guest_content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-card__brand">
+      <div class="brand-icon">
+        <i class="bi bi-wallet2"></i>
+      </div>
+      <span>Ledger</span>
+    </div>
+
+    <h1 class="auth-card__title">Welcome Back</h1>
+    <p class="auth-card__sub">Log in to manage your financial dashboard</p>
+    
+    <form method="post">
+      {% csrf_token %}
+      
+      {% if form.non_field_errors %}
+        <div style="margin-bottom: var(--space-4); padding: var(--space-3); border-radius: var(--radius-sm); background: #FEF2F2; color: var(--color-expense); border: 1px solid #FECACA;">
+          {% for error in form.non_field_errors %}
+            <p style="margin: 0; font-size: 0.85rem; font-weight: 500;">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+      
+      {% for field in form %}
+        <div class="field">
+          <label class="field__label">{{ field.label }}</label>
+          
+          {% if 'password' in field.name|lower %}
+            <div class="password-wrapper">
+              {{ field }}
+              <button type="button" class="password-toggle-btn" onclick="togglePassword(this)" aria-label="Toggle password visibility">
+                <i class="bi bi-eye-slash eye-icon"></i>
+              </button>
+            </div>
+          {% else %}
+            {{ field }}
+          {% endif %}
+          
+          {% for error in field.errors %}
+            <p class="field__error">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      
+      <button type="submit" class="btn btn--primary" style="width: 100%; justify-content: center; margin-top: var(--space-4);">Log In</button>
+    </form>
+    
+    <p class="auth-card__footer">
+      New to Ledger? <a href="{% url 'accounts:signup' %}" style="font-weight: 600;">Create an Account</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  function togglePassword(button) {
+    const wrapper = button.closest('.password-wrapper');
+    const input = wrapper.querySelector('input');
+    const icon = button.querySelector('.eye-icon');
+    
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'bi bi-eye eye-icon';
+    } else {
+      input.type = 'password';
+      icon.className = 'bi bi-eye-slash eye-icon';
+    }
+  }
+</script>
+{% endblock %}

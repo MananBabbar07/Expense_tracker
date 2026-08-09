@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}Dashboard — Ledger{% endblock %}
+
+{% block content %}
+<!-- Top Header Bar -->
+<div class="dash-header">
+  <div class="dash-header__welcome">
+    <h1>Welcome back, {{ user.display_name }} 👋</h1>
+    <div class="dash-header__sub">Here's your financial overview for {{ today|date:"F Y" }}</div>
+  </div>
+  <div class="dash-header__actions">
+    <form method="get" class="month-picker-form">
+      <select name="month" onchange="this.form.submit()">
+        {% for val, name in month_options %}
+          <option value="{{ val }}" {% if val == selected_month %}selected{% endif %}>{{ name }} {{ selected_year }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a href="{% url 'expenses:transaction_create' %}" class="btn btn--primary">
+      <i class="bi bi-plus-lg"></i>
+      <span>Add Transaction</span>
+    </a>
+  </div>
+</div>
+
+<!-- 4 Stat Cards Row -->
+<div class="dash-section">
+  <div class="grid grid--stats">
+    <!-- Card 1: Income -->
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--income">
+          <i class="bi bi-wallet2"></i>
+        </div>
+        <span class="stat-card__label">Income</span>
+      </div>
+      <div class="stat-card__value">₹{{ income_total|floatformat:2|intcomma }}</div>
+      <div class="stat-card__meta stat-card__meta--pos">
+        {% if income_change is not None %}
+          <i class="bi bi-arrow-up-short"></i>
+          <span>+{{ income_change }}% from last month</span>
+        {% else %}
+          <i class="bi bi-calendar-event"></i>
+          <span>Current month</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Card 2: Expenses -->
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--expense">
+          <i class="bi bi-arrow-down-up"></i>
+        </div>
+        <span class="stat-card__label">Expenses</span>
+      </div>
+      <div class="stat-card__value">₹{{ expense_total|floatformat:2|intcomma }}</div>
+      <div class="stat-card__meta {% if expense_change and expense_change > 0 %}stat-card__meta--neg{% else %}stat-card__meta--pos{% endif %}">
+        {% if expense_change is not None %}
+          <i class="bi {% if expense_change > 0 %}bi-arrow-up-short{% else %}bi-arrow-down-short{% endif %}"></i>
+          <span>{{ expense_change }}% from last month</span>
+        {% else %}
+          <i class="bi bi-calendar-event"></i>
+          <span>Current month</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Card 3: Balance -->
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--balance">
+          <i class="bi bi-bank"></i>
+        </div>
+        <span class="stat-card__label">Balance</span>
+      </div>
+      <div class="stat-card__value">₹{{ balance|floatformat:2|intcomma }}</div>
+      <div class="stat-card__meta stat-card__meta--pos">
+        {% if balance_change is not None %}
+          <i class="bi bi-arrow-up-short"></i>
+          <span>+{{ balance_change }}% from last month</span>
+        {% else %}
+          <i class="bi bi-shield-check"></i>
+          <span>Net available balance</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Card 4: Savings Rate -->
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--savings">
+          <i class="bi bi-percent"></i>
+        </div>
+        <span class="stat-card__label">Savings Rate</span>
+      </div>
+      <div class="stat-card__value">{{ savings_rate }}%</div>
+      <div class="stat-card__meta">
+        <span class="badge {{ savings_badge_class }}">{{ savings_status }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Middle Row: Donut Breakdown + Budget Overview -->
+<div class="dash-section">
+  <div class="grid grid--split">
+    <!-- Donut Chart & Legend -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Where your money went</h2>
+        <span class="badge badge--primary">This Month</span>
+      </div>
+      <div class="card__body">
+        {% if has_chart_data %}
+          <div class="donut-card-body">
+            <div class="donut-wrapper">
+              <canvas id="expensePieChart"></canvas>
+              <div class="donut-center-label">
+                <div class="donut-center-amount">₹{{ expense_total|floatformat:0|intcomma }}</div>
+                <div class="donut-center-sub">Total</div>
+              </div>
+            </div>
+            <div class="donut-legend">
+              {% for cat in categories_detail %}
+                <div class="legend-item">
+                  <div class="legend-item__left">
+                    <span class="legend-item__dot" style="background-color: {{ cat.color }};"></span>
+                    <span class="legend-item__name">{{ cat.name }}</span>
+                  </div>
+                  <div class="legend-item__right">
+                    <span>₹{{ cat.total|floatformat:2|intcomma }}</span>
+                    <span class="legend-item__pct">({{ cat.percent }}%)</span>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-pie-chart" style="font-size: 2rem; display: block; margin-bottom: 8px;"></i>
+            <span>No expenses logged for this period.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Budget Overview Card -->
+    <div class="card {% if is_overall_over %}card--budget-over{% endif %}">
+      <div class="card__header">
+        <h2 class="card__title">Budget Overview</h2>
+        {% if is_overall_over %}
+          <span class="badge badge--danger pulse-badge">
+            <i class="bi bi-exclamation-triangle-fill"></i> Budget Exceeded
+          </span>
+        {% endif %}
+      </div>
+      <div class="card__body budget-overview-card">
+        <div class="budget-overall-progress">
+          <div class="budget-overall-progress__top">
+            <span class="budget-overall-progress__label">Overall Progress</span>
+            <span class="budget-overall-progress__pct {% if is_overall_over %}text-expense{% endif %}">{{ overall_budget_pct }}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill {% if is_overall_over %}progress-fill--over{% endif %}" style="width: {{ overall_display_pct }}%;"></div>
+          </div>
+        </div>
+
+        <div class="budget-stats-trio">
+          <div class="budget-trio-item">
+            <span class="budget-trio-item__label">Budgeted</span>
+            <span class="budget-trio-item__val">₹{{ total_budgeted|floatformat:2|intcomma }}</span>
+          </div>
+          <div class="budget-trio-item">
+            <span class="budget-trio-item__label">Spent</span>
+            <span class="budget-trio-item__val {% if is_overall_over %}text-expense{% endif %}">₹{{ total_budgeted_spent|floatformat:2|intcomma }}</span>
+          </div>
+          <div class="budget-trio-item">
+            {% if is_overall_over %}
+              <span class="budget-trio-item__label" style="color: var(--color-expense); font-weight: 600;">Over Budget</span>
+              <span class="budget-trio-item__val" style="color: var(--color-expense); font-weight: 800;">+₹{{ over_amount|floatformat:2|intcomma }}</span>
+            {% else %}
+              <span class="budget-trio-item__label">Remaining</span>
+              <span class="budget-trio-item__val budget-trio-item__val--remaining">₹{{ remaining_budget|floatformat:2|intcomma }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <a href="{% url 'expenses:budget_list' %}" class="link-btn">
+            <span>View Budgets</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row: Recent Activity + Top Categories -->
+<div class="dash-section">
+  <div class="grid grid--split">
+    <!-- Recent Activity -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Recent Activity</h2>
+        <a href="{% url 'expenses:transaction_list' %}" class="link-btn">View All</a>
+      </div>
+      <div class="card__body">
+        {% if recent_transactions %}
+          <div class="activity-list">
+            {% for t in recent_transactions %}
+              <div class="activity-item">
+                <div class="activity-item__left">
+                  <div class="activity-item__icon" style="background: {{ t.category.color }}18; color: {{ t.category.color }};">
+                    <i class="bi {{ t.category.icon|default:'bi-tag' }}"></i>
+                  </div>
+                  <div class="activity-item__details">
+                    <span class="activity-item__title">{% if t.description %}{{ t.description }}{% else %}{{ t.category.name }}{% endif %}</span>
+                    <span class="activity-item__sub">{{ t.category.name }} • {{ t.get_transaction_type_display }}</span>
+                  </div>
+                </div>
+                <div class="activity-item__right">
+                  <div class="activity-item__amount {% if t.transaction_type == 'IN' %}activity-item__amount--income{% else %}activity-item__amount--expense{% endif %}">
+                    {% if t.transaction_type == 'IN' %}+{% endif %}₹{{ t.amount|floatformat:2|intcomma }}
+                  </div>
+                  <div class="activity-item__date">{{ t.date|date:"b d, Y" }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-receipt" style="font-size: 2rem; display: block; margin-bottom: 8px;"></i>
+            <span>No recent activity yet.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Top Categories -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Top Categories</h2>
+      </div>
+      <div class="card__body">
+        {% if categories_detail %}
+          <div class="category-progress-list">
+            {% for cat in categories_detail %}
+              <div class="cat-progress-item">
+                <div class="cat-progress-item__top">
+                  <span class="cat-progress-item__name">{{ cat.name }}</span>
+                  <span class="cat-progress-item__val">₹{{ cat.total|floatformat:2|intcomma }} <span class="cat-progress-item__pct">({{ cat.percent }}%)</span></span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width: {{ cat.percent }}%; background-color: {{ cat.color }};"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-tags" style="font-size: 2rem; display: block; margin-bottom: 8px;"></i>
+            <span>No category spending recorded yet.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if has_chart_data %}
+{{ chart_labels|json_script:"pie-labels" }}
+{{ chart_values|json_script:"pie-values" }}
+{{ chart_colors|json_script:"pie-colors" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const labels = JSON.parse(document.getElementById('pie-labels').textContent);
+  const values = JSON.parse(document.getElementById('pie-values').textContent);
+  const colors = JSON.parse(document.getElementById('pie-colors').textContent);
+
+  const ctx = document.getElementById('expensePieChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        backgroundColor: colors,
+        borderWidth: 3,
+        borderColor: '#ffffff',
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '76%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return ' ' + context.label + ': ₹' + context.raw.toLocaleString();
+            }
+          }
+        }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

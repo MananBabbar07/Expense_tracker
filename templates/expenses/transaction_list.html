@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}Transactions — Ledger{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+  <div>
+    <h1>Transactions</h1>
+    <div class="dash-header__sub">View, filter, and manage your income and expense logs</div>
+  </div>
+  <div>
+    <a href="{% url 'expenses:transaction_create' %}" class="btn btn--primary">
+      <i class="bi bi-plus-lg"></i>
+      <span>Add Transaction</span>
+    </a>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="filter-bar__group">
+    <label class="field__label">Type</label>
+    {{ filter_form.transaction_type }}
+  </div>
+  <div class="filter-bar__group">
+    <label class="field__label">Category</label>
+    {{ filter_form.category }}
+  </div>
+  <div class="filter-bar__group">
+    <label class="field__label">From Date</label>
+    {{ filter_form.date_from }}
+  </div>
+  <div class="filter-bar__group">
+    <label class="field__label">To Date</label>
+    {{ filter_form.date_to }}
+  </div>
+  <div class="filter-bar__group">
+    <label class="field__label">Search</label>
+    {{ filter_form.q }}
+  </div>
+  <div style="display: flex; gap: 8px;">
+    <button type="submit" class="btn btn--primary btn--sm">
+      <i class="bi bi-funnel"></i>
+      <span>Filter</span>
+    </button>
+    <a href="{% url 'expenses:transaction_list' %}" class="btn btn--ghost btn--sm">Reset</a>
+  </div>
+</form>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Category</th>
+        <th>Description</th>
+        <th>Type</th>
+        <th>Amount</th>
+        <th style="text-align: right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for transaction in page_obj %}
+      <tr>
+        <td>{{ transaction.date|date:"b d, Y" }}</td>
+        <td>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="width: 24px; height: 24px; border-radius: 50%; background: {{ transaction.category.color }}20; color: {{ transaction.category.color }}; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem;">
+              <i class="bi {{ transaction.category.icon|default:'bi-tag' }}"></i>
+            </span>
+            <span style="font-weight: 600;">{{ transaction.category.name }}</span>
+          </div>
+        </td>
+        <td>{{ transaction.description|default:"-" }}</td>
+        <td>
+          {% if transaction.transaction_type == 'IN' %}
+            <span class="badge badge--income"><i class="bi bi-arrow-up-right"></i> Income</span>
+          {% else %}
+            <span class="badge badge--expense"><i class="bi bi-arrow-down-left"></i> Expense</span>
+          {% endif %}
+        </td>
+        <td style="font-family: var(--font-display); font-weight: 700;">
+          {% if transaction.transaction_type == 'IN' %}+{% endif %}₹{{ transaction.amount|floatformat:2|intcomma }}
+        </td>
+        <td style="text-align: right;">
+          <a href="{% url 'expenses:transaction_update' transaction.pk %}" class="btn btn--ghost btn--sm" title="Edit">
+            <i class="bi bi-pencil"></i>
+          </a>
+          <a href="{% url 'expenses:transaction_delete' transaction.pk %}" class="btn btn--danger btn--sm" title="Delete">
+            <i class="bi bi-trash"></i>
+          </a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" class="empty-state">No transactions match these filters.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+  <div class="pagination">
+    <div>
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&{{ querystring }}" class="btn btn--ghost btn--sm"><i class="bi bi-chevron-left"></i> Previous</a>
+      {% endif %}
+    </div>
+    <div>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+    <div>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&{{ querystring }}" class="btn btn--ghost btn--sm">Next <i class="bi bi-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

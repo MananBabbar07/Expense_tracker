@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Ledger — Financial Dashboard{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/buttons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/sidebar.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/forms.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/tables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/dashboard.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <div class="brand-icon">
+          <i class="bi bi-wallet2"></i>
+        </div>
+        <span>Ledger</span>
+      </div>
+
+      <nav class="sidebar__nav-wrapper">
+        <ul class="sidebar__nav">
+          <li>
+            <a class="sidebar__link {% if request.resolver_match.url_name == 'dashboard' %}sidebar__link--active{% endif %}" href="{% url 'expenses:dashboard' %}">
+              <i class="bi bi-grid-1x2-fill"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar__link {% if 'transaction' in request.resolver_match.url_name %}sidebar__link--active{% endif %}" href="{% url 'expenses:transaction_list' %}">
+              <i class="bi bi-receipt"></i>
+              <span>Transactions</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar__link {% if 'category' in request.resolver_match.url_name %}sidebar__link--active{% endif %}" href="{% url 'expenses:category_list' %}">
+              <i class="bi bi-tags"></i>
+              <span>Categories</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar__link {% if 'budget' in request.resolver_match.url_name %}sidebar__link--active{% endif %}" href="{% url 'expenses:budget_list' %}">
+              <i class="bi bi-wallet2"></i>
+              <span>Budgets</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar__link {% if request.resolver_match.url_name == 'monthly' %}sidebar__link--active{% endif %}" href="{% url 'reports:monthly' %}">
+              <i class="bi bi-bar-chart-line"></i>
+              <span>Reports</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar__bottom">
+        <div class="health-card {% if financial_health_state == 'alert' %}health-card--alert{% elif financial_health_state == 'neutral' %}health-card--neutral{% endif %}">
+          <div class="health-card__title">Financial Health</div>
+          <div class="health-card__graph">
+            {% if financial_health_state == 'alert' %}
+              <svg viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 10 Q 40 45, 80 15 T 155 40" stroke="#FCA5A5" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <path d="M5 10 Q 40 45, 80 15 T 155 40 V 50 H 5 Z" fill="url(#sparkline-grad-alert)" opacity="0.3"/>
+                <defs>
+                  <linearGradient id="sparkline-grad-alert" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#EF4444" />
+                    <stop offset="100%" stop-color="#EF4444" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            {% else %}
+              <svg viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 40 Q 40 10, 80 30 T 155 10" stroke="#34D399" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <path d="M5 40 Q 40 10, 80 30 T 155 10 V 50 H 5 Z" fill="url(#sparkline-grad)" opacity="0.2"/>
+                <defs>
+                  <linearGradient id="sparkline-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#34D399" />
+                    <stop offset="100%" stop-color="#34D399" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            {% endif %}
+          </div>
+          <div class="health-card__status">{{ financial_health_status|default:"You're on track!" }}</div>
+          <div class="health-card__sub">{{ financial_health_sub|default:"2 budgets under limit" }}</div>
+        </div>
+
+        <div class="sidebar__user">
+          <div class="sidebar__user-avatar">
+            {% if user.avatar %}
+              <img src="{{ user.avatar.url }}" alt="{{ user.display_name }}">
+            {% else %}
+              <span>{{ user.display_name|slice:":1"|upper }}</span>
+            {% endif %}
+          </div>
+          <div class="sidebar__user-info">
+            <div class="sidebar__user-name">{{ user.display_name }}</div>
+            <div class="sidebar__user-email">{{ user.email }}</div>
+          </div>
+          <form method="post" action="{% url 'accounts:logout' %}" class="sidebar__logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar__logout-btn" title="Log out">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      {% if messages %}
+        <div class="messages-container">
+          {% for message in messages %}
+            <div class="alert alert--{{ message.tags|default:'info' }}">
+              <i class="bi {% if message.tags == 'error' %}bi-exclamation-circle{% elif message.tags == 'success' %}bi-check-circle{% else %}bi-info-circle{% endif %}"></i>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% else %}
+    {% if messages %}
+      <div class="messages-container messages-container--guest">
+        {% for message in messages %}
+          <div class="alert alert--{{ message.tags|default:'info' }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block guest_content %}{% endblock %}
+  {% endif %}
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

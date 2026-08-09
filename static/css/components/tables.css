@@ -1,0 +1,80 @@
+.table-wrap {
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.table th {
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-soft);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-color-subtle);
+  background: var(--color-paper);
+}
+
+.table td {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-color-subtle);
+  vertical-align: middle;
+  color: var(--color-ink);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.table tr:hover td {
+  background: var(--border-color-subtle);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.badge--income, .badge--success {
+  background: var(--bg-income);
+  color: var(--color-income);
+}
+
+.badge--expense, .badge--danger {
+  background: var(--bg-expense);
+  color: var(--color-expense);
+}
+
+.badge--primary {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.badge--warning {
+  background: #FFFBEB;
+  color: #B45309;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) 0;
+  font-size: 0.88rem;
+  color: var(--color-ink-soft);
+}

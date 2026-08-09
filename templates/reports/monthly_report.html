@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Monthly Financial Report — Ledger{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+  <div>
+    <h1>Financial Report</h1>
+    <div class="dash-header__sub">Deep insights and trend analysis for {{ selected_month }}/{{ selected_year }}</div>
+  </div>
+  <div>
+    <form method="get" class="filter-bar" style="margin: 0; padding: 0.5rem 1rem;">
+      <div class="filter-bar__group" style="flex: auto;">
+        <select name="month" class="field__input" style="padding: 0.45rem 0.85rem; border-radius: var(--radius-pill);">
+          {% for value, label in month_options %}
+            <option value="{{ value }}" {% if value == selected_month %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-bar__group" style="flex: auto;">
+        <select name="year" class="field__input" style="padding: 0.45rem 0.85rem; border-radius: var(--radius-pill);">
+          {% for yr in year_options %}
+            <option value="{{ yr }}" {% if yr == selected_year %}selected{% endif %}>{{ yr }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn--primary btn--sm">Generate</button>
+    </form>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="dash-section">
+  <div class="grid grid--stats">
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--income"><i class="bi bi-wallet2"></i></div>
+        <span class="stat-card__label">Total Income</span>
+      </div>
+      <div class="stat-card__value">₹{{ income_total|floatformat:2|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--expense"><i class="bi bi-arrow-down-up"></i></div>
+        <span class="stat-card__label">Total Expenses</span>
+      </div>
+      <div class="stat-card__value">₹{{ expense_total|floatformat:2|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <div class="stat-card__icon stat-card__icon--balance"><i class="bi bi-bank"></i></div>
+        <span class="stat-card__label">Net Savings</span>
+      </div>
+      <div class="stat-card__value">₹{{ balance|floatformat:2|intcomma }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Daily & Category Section -->
+<div class="dash-section">
+  <div class="grid grid--split">
+    <!-- Daily Spending Bar Chart -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Daily Spending Activity</h2>
+      </div>
+      <div class="card__body">
+        {% if has_category_data %}
+          <canvas id="dailyChart" style="max-height: 260px;"></canvas>
+        {% else %}
+          <div class="empty-state">No expense records found for this month.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Category Breakdown Doughnut -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title">Spending by Category</h2>
+      </div>
+      <div class="card__body">
+        {% if has_category_data %}
+          <canvas id="categoryChart" style="max-height: 260px;"></canvas>
+        {% else %}
+          <div class="empty-state">No expense records found for this month.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6-Month Trend Line Chart -->
+<div class="dash-section">
+  <div class="card">
+    <div class="card__header">
+      <h2 class="card__title">6-Month Income vs Expense Trend</h2>
+    </div>
+    <div class="card__body">
+      <canvas id="trendChart" style="max-height: 280px;"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ daily_labels|json_script:"daily-labels" }}
+{{ daily_values|json_script:"daily-values" }}
+{{ category_labels|json_script:"cat-labels" }}
+{{ category_values|json_script:"cat-values" }}
+{{ category_colors|json_script:"cat-colors" }}
+{{ trend_labels|json_script:"trend-labels" }}
+{{ trend_income|json_script:"trend-income" }}
+{{ trend_expense|json_script:"trend-expense" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const read = (id) => JSON.parse(document.getElementById(id).textContent);
+
+  const dailyCanvas = document.getElementById('dailyChart');
+  if (dailyCanvas) {
+    new Chart(dailyCanvas, {
+      type: 'bar',
+      data: {
+        labels: read('daily-labels'),
+        datasets: [{
+          label: 'Daily Spent (₹)',
+          data: read('daily-values'),
+          backgroundColor: '#0F766E',
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  const categoryCanvas = document.getElementById('categoryChart');
+  if (categoryCanvas) {
+    new Chart(categoryCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: read('cat-labels'),
+        datasets: [{
+          data: read('cat-values'),
+          backgroundColor: read('cat-colors'),
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '65%',
+        plugins: { legend: { position: 'right' } }
+      }
+    });
+  }
+
+  const trendCanvas = document.getElementById('trendChart');
+  if (trendCanvas) {
+    new Chart(trendCanvas, {
+      type: 'line',
+      data: {
+        labels: read('trend-labels'),
+        datasets: [
+          {
+            label: 'Income (₹)',
+            data: read('trend-income'),
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            tension: 0.3,
+            fill: true
+          },
+          {
+            label: 'Expense (₹)',
+            data: read('trend-expense'),
+            borderColor: '#DC2626',
+            backgroundColor: 'rgba(220, 38, 38, 0.1)',
+            tension: 0.3,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+</script>
+{% endblock %}

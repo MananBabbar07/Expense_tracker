@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Categories — Ledger{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+  <div>
+    <h1>Categories</h1>
+    <div class="dash-header__sub">Manage income and expense categories for budget classification</div>
+  </div>
+  <div>
+    <a href="{% url 'expenses:category_create' %}" class="btn btn--primary">
+      <i class="bi bi-plus-lg"></i>
+      <span>Add Category</span>
+    </a>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Type</th>
+        <th>Color</th>
+        <th>Status</th>
+        <th style="text-align: right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for category in categories %}
+      <tr>
+        <td>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="width: 32px; height: 32px; border-radius: var(--radius-sm); background: {{ category.color }}20; color: {{ category.color }}; display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+              <i class="bi {{ category.icon|default:'bi-tag' }}"></i>
+            </span>
+            <span style="font-weight: 600; font-size: 0.95rem;">{{ category.name }}</span>
+          </div>
+        </td>
+        <td>
+          {% if category.category_type == 'IN' %}
+            <span class="badge badge--income">Income</span>
+          {% else %}
+            <span class="badge badge--expense">Expense</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="width: 14px; height: 14px; border-radius: 50%; background: {{ category.color }}; display: inline-block;"></span>
+            <span style="font-family: monospace; font-size: 0.82rem; color: var(--color-ink-soft);">{{ category.color }}</span>
+          </div>
+        </td>
+        <td>
+          {% if category.is_active %}
+            <span class="badge badge--success">Active</span>
+          {% else %}
+            <span class="badge badge--warning">Hidden</span>
+          {% endif %}
+        </td>
+        <td style="text-align: right;">
+          <a href="{% url 'expenses:category_update' category.pk %}" class="btn btn--ghost btn--sm" title="Edit">
+            <i class="bi bi-pencil"></i>
+          </a>
+          <a href="{% url 'expenses:category_delete' category.pk %}" class="btn btn--danger btn--sm" title="Delete">
+            <i class="bi bi-trash"></i>
+          </a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5" class="empty-state">No categories configured yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
