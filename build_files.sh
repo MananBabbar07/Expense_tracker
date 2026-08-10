@@ -1,5 +1,6 @@
 #!/bin/bash
-echo "Building project..."
+echo "Building the project..."
 python3 -m pip install -r requirements.txt
+export PYTHONPATH=$PYTHONPATH:$(python3 -c "import site; print(site.getusersitepackages())")
 python3 manage.py collectstatic --noinput --clear
-echo "Build completed!"
+echo "Build Completed!"
