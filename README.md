@@ -2,10 +2,10 @@
 
 A modern, full-stack financial tracking web application built with **Django 6**, **Vanilla CSS**, and **Chart.js**. Ledger provides real-time financial health monitoring, month-over-month trend analytics, custom category management, budget tracking with automated over-budget alerts, and historical reporting.
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.0-092E20?style=flat-square&logo=django&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green.style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 ---
 
@@ -30,7 +30,7 @@ A modern, full-stack financial tracking web application built with **Django 6**,
 
 ## 🛠️ Tech Stack
 
-- **Backend**: Python 3.10+, Django 6.0
+- **Backend**: Python 3.12+, Django 6.0
 - **Database**: SQLite3 (Default, easily configurable for PostgreSQL / MySQL)
 - **Frontend**: HTML5, Vanilla CSS3 (Custom Design System with CSS variables), Bootstrap Icons
 - **Charts**: Chart.js 4.4 (UMD)
@@ -81,13 +81,13 @@ expense_tracker/
 
 ### Prerequisites
 
-Ensure you have **Python 3.10+** and `pip` installed on your machine.
+Ensure you have **Python 3.12+** and `pip` installed on your machine.
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/expense_tracker.git
-cd expense_tracker
+git clone https://github.com/MananBabbar07/Expense_tracker.git
+cd Expense_tracker
 ```
 
 ### 2. Create and Activate Virtual Environment
@@ -154,4 +154,4 @@ python manage.py test
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the MIT License.
