@@ -1,8 +1,6 @@
 from django import forms
-from .models import Category, TransactionType
 from django.utils import timezone
-from .models import Category, Transaction
-from .models import Budget, TransactionType
+from .models import Budget, Category, Transaction, TransactionType
 
 class CategoryForm(forms.ModelForm):
     class Meta:
